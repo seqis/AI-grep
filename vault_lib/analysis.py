@@ -422,6 +422,8 @@ def cmd_outline(db_path: Path, filepath: str) -> dict:
                 outline = _extract_python_outline(lines)
             elif file_type in ("javascript", "typescript"):
                 outline = _extract_js_ts_outline(lines)
+            elif file_type in ("go", "gomod"):
+                outline = _extract_go_outline(lines)
             else:
                 outline = _extract_generic_outline(lines)
 
@@ -609,6 +611,13 @@ def _extract_title(lines: list[str], file_type: str) -> str:
                    ('export ', 'function ', 'class ', 'const ', 'interface ', 'type ')):
                 return stripped[:80]
 
+    # For Go, return the package declaration
+    if file_type in ("go", "gomod"):
+        for line in lines[:10]:
+            stripped = line.strip()
+            if stripped.startswith("package ") or stripped.startswith("module "):
+                return stripped[:80]
+
     # Generic: return first non-empty, non-comment line
     for line in lines[:10]:
         stripped = line.strip()
@@ -779,6 +788,89 @@ def _extract_js_ts_outline(lines: list[str]) -> list[dict]:
                 "level": level,
                 "type": "type",
                 "text": f"type {name}",
+            })
+
+    return outline
+
+
+def _extract_go_outline(lines: list[str]) -> list[dict]:
+    """Extract package, type, and function declarations from Go code."""
+    outline = []
+
+    package_pattern = re.compile(r'^package\s+(\w+)')
+    method_pattern = re.compile(r'^func\s+\(([^)]+)\)\s+(\w+)\s*\(')
+    func_pattern = re.compile(r'^func\s+(\w+)\s*[\[(]')
+    type_struct_pattern = re.compile(r'^type\s+(\w+)\s+struct\b')
+    type_iface_pattern = re.compile(r'^type\s+(\w+)\s+interface\b')
+    type_other_pattern = re.compile(r'^type\s+(\w+)\s+')
+
+    for line_num, line in enumerate(lines, start=1):
+        # Package declaration
+        match = package_pattern.match(line)
+        if match:
+            outline.append({
+                "line": line_num,
+                "level": 1,
+                "type": "package",
+                "text": f"package {match.group(1)}",
+            })
+            continue
+
+        # Method with receiver: func (r *Type) Name(
+        match = method_pattern.match(line)
+        if match:
+            receiver = match.group(1).strip()
+            name = match.group(2)
+            outline.append({
+                "line": line_num,
+                "level": 2,
+                "type": "method",
+                "text": f"func ({receiver}) {name}",
+            })
+            continue
+
+        # Top-level function: func Name( or func Name[
+        match = func_pattern.match(line)
+        if match:
+            name = match.group(1)
+            outline.append({
+                "line": line_num,
+                "level": 1,
+                "type": "function",
+                "text": f"func {name}",
+            })
+            continue
+
+        # Struct type
+        match = type_struct_pattern.match(line)
+        if match:
+            outline.append({
+                "line": line_num,
+                "level": 1,
+                "type": "struct",
+                "text": f"type {match.group(1)} struct",
+            })
+            continue
+
+        # Interface type
+        match = type_iface_pattern.match(line)
+        if match:
+            outline.append({
+                "line": line_num,
+                "level": 1,
+                "type": "interface",
+                "text": f"type {match.group(1)} interface",
+            })
+            continue
+
+        # Other type declaration (func type, alias, etc.)
+        match = type_other_pattern.match(line)
+        if match:
+            outline.append({
+                "line": line_num,
+                "level": 1,
+                "type": "type",
+                "text": line.strip()[:80],
             })
 
     return outline

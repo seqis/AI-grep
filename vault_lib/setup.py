@@ -57,6 +57,8 @@ DEFAULT_CONFIG = {
         "*.xml",
         "*.rst",
         "*.org",
+        "*.go",
+        "go.mod",
     ],
     "exclude_rules": [
         ".git",
@@ -76,6 +78,10 @@ DEFAULT_CONFIG = {
         "*.swp",
         "*.swo",
         "*~",
+        # Go
+        "vendor/",
+        "*.pb.go",
+        "go.sum",
     ],
     "indexed_at": None,
     "version": "1.0.0",
@@ -167,6 +173,11 @@ temp/
 *.o
 *.obj
 *.class
+
+# Go
+vendor/
+*.pb.go
+go.sum
 """
 
 # Required system packages (apt-get)

@@ -222,8 +222,8 @@ def _is_code_block_start(line: str, file_ext: str) -> bool:
             return True
 
     elif file_ext in ('java', 'c', 'cpp', 'cs', 'go', 'rs'):
-        # C-family: function signatures, class definitions
-        if re.match(r'^(public|private|protected|static|class|struct|func|fn)\s+', stripped):
+        # C-family / Go / Rust: function signatures, class/type definitions
+        if re.match(r'^(public|private|protected|static|class|struct|func|fn|type)\s+', stripped):
             return True
 
     elif file_ext in ('rb',):
