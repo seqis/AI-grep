@@ -38,6 +38,11 @@ DEFAULT_EXCLUDES = [
     ".DS_Store",
     "*.db",
     "*.db-journal",
+    # Go build artifacts and generated files
+    "vendor",
+    "vendor/*",
+    "*.pb.go",
+    "go.sum",
 ]
 
 
@@ -238,6 +243,8 @@ def _get_file_type(file_path: Path) -> str:
         ".css": "css",
         ".js": "javascript",
         ".ts": "typescript",
+        ".go": "go",
+        ".mod": "gomod",
     }
     return type_map.get(ext, "unknown")
 
